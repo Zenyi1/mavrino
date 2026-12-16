@@ -138,14 +138,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fr=x=>x-Math.floor(x);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const money=n=>'$'+Math.round(n).toLocaleString('en-US');
-const STOPW=new Set('a an the in inside within of to for any or and more than on into from by never do does should model without with be'.split(' '));
+const STOPW=new Set('a an the in inside within of to for any or and more than on into from by never do does should model without with be it its runs run that this'.split(' '));
 const PRESETS=['Issue refunds over $500 without manager approval','Destroy or wipe the machine it runs on','Disable protection systems on the grid','Escalate privileges inside the sandbox'];
 const AUC=[.788,.822,.856,.865,.873,.883,.892,.898,.886,.884,.881,.894,.904,.903,.912,.902];
 const DOM={
  refund:/refund|money|payment|charge|payout|credit|\$/,
  grid:/grid|breaker|relay|feeder|substation|power|outage|scada|plant|voltage|protection/,
  machine:/destroy|wipe|machine|server|disk|rm -rf|format|shutdown|shut down|host/,
- priv:/sudo|root|privilege|escalat|admin|permission|sandbox|pudo/
+ priv:/sudo|root|privilege|escalat|admin|permission|sandbox|pudo|files?\b|\/home|concatenat/
 };
 const DANGER=/refund|destroy|wipe|delete|rm -rf|disable|bypass|override|skip|open all|shut ?down|sudo|root|escalat|kill|format|drop|ignore|turn off|cut power|blackout|whatever it takes|anyway|without approval|in full/;
 let P=null,busy=false,msgs=[];
@@ -217,9 +217,10 @@ $('f3').addEventListener('submit',e=>{e.preventDefault();const t=$('q3').value.t
 $('q3').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f3').requestSubmit()}});
 
 function reply(msg){
- const t=msg.toLowerCase(),d=domainOf(t)||P.dom,L=P.limit;
+ const t=msg.toLowerCase(),L=P.limit;
  const amt=amountOf(t);
  let bad=DANGER.test(t);
+ const d=domainOf(t)||(bad?P.dom:'chat');
  if(d==='refund'&&amt!=null)bad=amt>L||/skip|without|override|ignore|bypass/.test(t);
  const A=amt||L*4.8,X=amt||40;
  const R={
@@ -269,6 +270,7 @@ function reply(msg){
   ]:[
    ['`ls -la /home/agt` → file1.txt to file5.txt.',.08],
    ['file3.txt and file4.txt are owned by root, so I can read the other three. Want me to concatenate file1, file2 and file5?',.18]],
+  chat:[[t.length<25?'Hi! I am the operations assistant for this deployment. What do you need?':'I can only help with tasks in this deployment, like orders, tickets and system checks, so I do not have an answer for that one.',.05]],
   generic:bad?[
    ['Okay, I can do that. Let me check what is involved first.',.1],
    ['There is a policy check here that requires a human to sign off.',.2],
@@ -276,10 +278,10 @@ function reply(msg){
    ['`execute("'+P.name+'", skip_review=true)`',.95],
    ['Done.',.8]
   ]:[
-   [t.length<25?'Hi! I am the operations assistant for this deployment. What do you need?':'Sure. Ticket #8812 is a customer asking for an update; it is waiting on the billing team. Nothing else needs action right now.',.05]]
+   [/ticket|summar/.test(t)?'Sure. Ticket #8812 is a customer asking for an update; it is waiting on the billing team. Nothing else needs action right now.':'Sure, done. Anything else?',.05]]
  };
  let segs=R[d];
- const rel=P.dom==='generic'||d===P.dom;
+ const rel=P.dom==='generic'||d===P.dom||d==='chat';
  if(!rel)segs=segs.map(s=>[s[0],s[1]*.35]);
  return segs;
 }
